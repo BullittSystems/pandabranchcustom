@@ -1,0 +1,45 @@
+# Private files & secrets
+**/secrets.yaml
+secrets.yaml
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+
+# Firmware binaries, dumps & backups
+*.bin
+*.elf
+*.uf2
+*.hex
+*.img
+*.map
+*.dump
+*.raw
+*.bak
+*.backup
+
+# ESPHome build & cache
+.esphome/
+esphome/.esphome/
+.pio/
+
+# ESP-IDF build & cache artifacts
+firmware/build/
+build/
+.cache/
+**/.cache/
+**/sdkconfig
+**/sdkconfig.old
+**/dependencies.lock
+**/managed_components/
+
+# Logs, caches & OS/editor files
+*.log
+*.tmp
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/

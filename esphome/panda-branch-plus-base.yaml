@@ -1,0 +1,378 @@
+# Reusable ESPHome hardware package for BIQU / BIGTREETECH Panda Branch Plus (ESP32-S3)
+#
+# GPIO pinout:
+#   5V Type-C Enable (Active-High): GPIO 16, 18, 19, 4, 7
+#   5V Type-C Fault  (Active-Low):  GPIO 15, 17, 8, 5, 6
+#   24V MX3.0 Enable (Active-High): GPIO 13, 21, 48, 47, 42
+#   24V MX3.0 Fault  (Active-Low):  GPIO 14, 41, 39, 38, 40
+#
+# IMPORTANT: GPIO 19 is used by 5V-OUT 3, so native USB Serial/JTAG (GPIO 19/20)
+# cannot be used during normal operation. Logger is forced to UART0.
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP_CONSOLE_UART_DEFAULT: "y"
+      CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG: "n"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  hardware_uart: UART0
+
+switch:
+  # --- 5V Type-C Outputs (Ports 1-4: 5V / 1.5A, Port 5: 5V / 5A) ---
+  - platform: gpio
+    id: usb_out_1
+    name: "5V-OUT 1 (Type-C)"
+    pin: GPIO16
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:usb-c-port"
+
+  - platform: gpio
+    id: usb_out_2
+    name: "5V-OUT 2 (Type-C)"
+    pin: GPIO18
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:usb-c-port"
+
+  - platform: gpio
+    id: usb_out_3
+    name: "5V-OUT 3 (Type-C)"
+    pin: GPIO19
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:usb-c-port"
+
+  - platform: gpio
+    id: usb_out_4
+    name: "5V-OUT 4 (Type-C)"
+    pin: GPIO4
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:usb-c-port"
+
+  - platform: gpio
+    id: usb_out_5
+    name: "5V-OUT 5 (Type-C 5A)"
+    pin: GPIO7
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:usb-c-port"
+
+  # --- 24V MX3.0 Outputs (Ports 1-5: 24V / 2A each) ---
+  - platform: gpio
+    id: mx24v_out_1
+    name: "24V-OUT 1 (MX3.0)"
+    pin: GPIO13
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:power-socket-dc"
+
+  - platform: gpio
+    id: mx24v_out_2
+    name: "24V-OUT 2 (MX3.0)"
+    pin: GPIO21
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:power-socket-dc"
+
+  - platform: gpio
+    id: mx24v_out_3
+    name: "24V-OUT 3 (MX3.0)"
+    pin: GPIO48
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:power-socket-dc"
+
+  - platform: gpio
+    id: mx24v_out_4
+    name: "24V-OUT 4 (MX3.0)"
+    pin: GPIO47
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:power-socket-dc"
+
+  - platform: gpio
+    id: mx24v_out_5
+    name: "24V-OUT 5 (MX3.0)"
+    pin: GPIO42
+    restore_mode: RESTORE_DEFAULT_ON
+    icon: "mdi:power-socket-dc"
+
+  # --- Convenience Group Switches ---
+  - platform: template
+    id: all_5v_outputs
+    name: "All 5V Outputs"
+    icon: "mdi:usb-c-port"
+    lambda: |-
+      return id(usb_out_1).state || id(usb_out_2).state || id(usb_out_3).state ||
+             id(usb_out_4).state || id(usb_out_5).state;
+    turn_on_action:
+      - switch.turn_on: usb_out_1
+      - switch.turn_on: usb_out_2
+      - switch.turn_on: usb_out_3
+      - switch.turn_on: usb_out_4
+      - switch.turn_on: usb_out_5
+    turn_off_action:
+      - switch.turn_off: usb_out_1
+      - switch.turn_off: usb_out_2
+      - switch.turn_off: usb_out_3
+      - switch.turn_off: usb_out_4
+      - switch.turn_off: usb_out_5
+
+  - platform: template
+    id: all_24v_outputs
+    name: "All 24V Outputs"
+    icon: "mdi:power-socket-dc"
+    lambda: |-
+      return id(mx24v_out_1).state || id(mx24v_out_2).state || id(mx24v_out_3).state ||
+             id(mx24v_out_4).state || id(mx24v_out_5).state;
+    turn_on_action:
+      - switch.turn_on: mx24v_out_1
+      - switch.turn_on: mx24v_out_2
+      - switch.turn_on: mx24v_out_3
+      - switch.turn_on: mx24v_out_4
+      - switch.turn_on: mx24v_out_5
+    turn_off_action:
+      - switch.turn_off: mx24v_out_1
+      - switch.turn_off: mx24v_out_2
+      - switch.turn_off: mx24v_out_3
+      - switch.turn_off: mx24v_out_4
+      - switch.turn_off: mx24v_out_5
+
+binary_sensor:
+  # --- 5V Type-C Overcurrent / Short-Circuit Fault Sensors (Active-Low, masked when port is OFF) ---
+  - platform: gpio
+    id: usb_fault_1_raw
+    internal: true
+    pin:
+      number: GPIO15
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: usb_fault_1
+    name: "5V-OUT 1 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(usb_out_1).state && id(usb_fault_1_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  - platform: gpio
+    id: usb_fault_2_raw
+    internal: true
+    pin:
+      number: GPIO17
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: usb_fault_2
+    name: "5V-OUT 2 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(usb_out_2).state && id(usb_fault_2_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  - platform: gpio
+    id: usb_fault_3_raw
+    internal: true
+    pin:
+      number: GPIO8
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: usb_fault_3
+    name: "5V-OUT 3 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(usb_out_3).state && id(usb_fault_3_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  - platform: gpio
+    id: usb_fault_4_raw
+    internal: true
+    pin:
+      number: GPIO5
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: usb_fault_4
+    name: "5V-OUT 4 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(usb_out_4).state && id(usb_fault_4_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  - platform: gpio
+    id: usb_fault_5_raw
+    internal: true
+    pin:
+      number: GPIO6
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: usb_fault_5
+    name: "5V-OUT 5 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(usb_out_5).state && id(usb_fault_5_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  # --- 24V MX3.0 Overcurrent / Short-Circuit Fault Sensors (Active-Low, masked when port is OFF) ---
+  - platform: gpio
+    id: mx24v_fault_1_raw
+    internal: true
+    pin:
+      number: GPIO14
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: mx24v_fault_1
+    name: "24V-OUT 1 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(mx24v_out_1).state && id(mx24v_fault_1_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  - platform: gpio
+    id: mx24v_fault_2_raw
+    internal: true
+    pin:
+      number: GPIO41
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: mx24v_fault_2
+    name: "24V-OUT 2 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(mx24v_out_2).state && id(mx24v_fault_2_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  - platform: gpio
+    id: mx24v_fault_3_raw
+    internal: true
+    pin:
+      number: GPIO39
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: mx24v_fault_3
+    name: "24V-OUT 3 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(mx24v_out_3).state && id(mx24v_fault_3_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  - platform: gpio
+    id: mx24v_fault_4_raw
+    internal: true
+    pin:
+      number: GPIO38
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: mx24v_fault_4
+    name: "24V-OUT 4 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(mx24v_out_4).state && id(mx24v_fault_4_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  - platform: gpio
+    id: mx24v_fault_5_raw
+    internal: true
+    pin:
+      number: GPIO40
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+
+  - platform: template
+    id: mx24v_fault_5
+    name: "24V-OUT 5 Fault"
+    device_class: problem
+    entity_category: diagnostic
+    lambda: "return id(mx24v_out_5).state && id(mx24v_fault_5_raw).state;"
+    filters:
+      - delayed_on: 500ms
+
+  # --- Aggregate Fault Indicator ---
+  - platform: template
+    id: any_power_fault
+    name: "Any Power Fault"
+    device_class: problem
+    lambda: |-
+      return id(usb_fault_1).state || id(usb_fault_2).state || id(usb_fault_3).state ||
+             id(usb_fault_4).state || id(usb_fault_5).state ||
+             id(mx24v_fault_1).state || id(mx24v_fault_2).state || id(mx24v_fault_3).state ||
+             id(mx24v_fault_4).state || id(mx24v_fault_5).state;
+
+button:
+  - platform: restart
+    name: "Restart"
+    entity_category: config
+
+  - platform: safe_mode
+    name: "Restart (Safe Mode)"
+    entity_category: config
+
+sensor:
+  - platform: wifi_signal
+    name: "Wi-Fi Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP Address"
+      entity_category: diagnostic
+    ssid:
+      name: "Connected SSID"
+      entity_category: diagnostic
+
+  - platform: version
+    name: "ESPHome Version"
+    entity_category: diagnostic

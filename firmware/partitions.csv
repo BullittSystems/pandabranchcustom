@@ -1,0 +1,8 @@
+# 16MB partition table for Panda Branch Plus (ESP32-S3)
+# Name,   Type, SubType,  Offset,     Size,     Flags
+nvs,      data, nvs,      0x00009000, 0x00005000,
+otadata,  data, ota,      0x0000e000, 0x00002000,
+app0,     app,  ota_0,    0x00010000, 0x00480000,
+app1,     app,  ota_1,    0x00490000, 0x00480000,
+spiffs,   data, spiffs,   0x00910000, 0x006e0000,
+coredump, data, coredump, 0x00ff0000, 0x00010000,
