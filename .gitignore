@@ -32,6 +32,7 @@ build/
 **/.cache/
 **/sdkconfig
 **/sdkconfig.old
+firmware/sdkconfig.panda-branch-plus
 **/dependencies.lock
 **/managed_components/
 

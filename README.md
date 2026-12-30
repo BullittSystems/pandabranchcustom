@@ -64,6 +64,23 @@ idf.py build
 idf.py -p /dev/ttyUSB0 flash monitor
 ```
 
+### Building with PlatformIO
+
+The same firmware also builds with [PlatformIO](https://platformio.org/). In VS Code, open the `firmware` folder (not the repository root), since that is where `platformio.ini` is.
+
+> **Important:** Back up your flash (step 1 above) before the first upload. Uploading and monitoring go through **UART0**, not the native USB pins.
+
+```bash
+cd firmware
+
+# Build
+pio run
+
+# Upload and open the serial monitor (adjust the port as needed)
+pio run -t upload --upload-port /dev/ttyUSB0
+pio device monitor -p /dev/ttyUSB0
+```
+
 ### Default Credentials & Endpoints (ESP-IDF Firmware)
 - **Fallback Wi-Fi AP**: `Panda_Branch_Plus_<MAC>` / `987654321` (`http://192.168.254.1`)
 - **WebUI**: `http://<device-ip>/`
